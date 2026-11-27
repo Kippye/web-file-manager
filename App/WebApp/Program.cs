@@ -47,7 +47,6 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 }
 
-// NOTE: This currently does everything that AddDefaultIdentity does
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultScheme = IdentityConstants.ApplicationScheme;
@@ -71,7 +70,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     // No "Remember me" -> Session expiration
     // With "Remember me" -> Expire in 7 days, instead of default 14
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
-    // options.Cookie.SameSite = SameSiteMode.Strict; // Should this be set to Strict instead of default Lax?
+    options.Cookie.SameSite = SameSiteMode.Strict;
     // options.SlidingExpiration // Whether to extend the lifetime of valid cookies as they are used
 });
 
