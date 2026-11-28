@@ -1,18 +1,14 @@
-using System.Reflection;
 using Application.Contracts;
 using DTO;
 using Infrastructure.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using WebApp.Middleware;
 using WebApp.Models;
 
 namespace WebApp.Controllers
 {
     [Authorize]
-    [RequestSizeLimit(134217728)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 134217728, ValueCountLimit = 4)]
     public class FilesController(
         IUserResolverService userResolverService,
         IFileValidator fileValidator,
@@ -20,6 +16,10 @@ namespace WebApp.Controllers
         IFileStorageService fileStorageService
     ) : Controller
     {
+        const int MAX_FILES = 5;
+        const int MAX_REQUEST_SIZE = 200 * 1024 * 1024;
+        const int MAX_MULTIPART_SIZE = 100 * 1024 * 1024;
+
         private async Task<Result<Guid>> ProcessUploadedFile(IFormFile file)
         {
             Guid userId = (Guid)userResolverService.GetUserGuid(User)!;
@@ -94,25 +94,26 @@ namespace WebApp.Controllers
 
         // Upload file(s) via form
         [HttpPost]
+        // Highest - rejected by Kestrel; redirects to error page
+        [RequestSizeLimit(MAX_REQUEST_SIZE)]
+        // Medium  - during multipart parsing -> exception when exceeded; handled by UploadExceptionFilter
+        [RequestFormLimits(MultipartBodyLengthLimit = MAX_MULTIPART_SIZE)]
+        [ServiceFilter(typeof(UploadExceptionFilter))]
         public async Task<IActionResult> Upload(FileUploadViewModel vm)
         {
-            if (!ModelState.IsValid)
+            if (vm.Files.Count == 0)
             {
-                var requestSizeLimitAttr = typeof(FilesController).GetCustomAttribute<RequestSizeLimitAttribute>(true)! as IRequestSizeLimitMetadata;
-                var requestFormLimitsAttr = typeof(FilesController).GetCustomAttribute<RequestFormLimitsAttribute>(true)!;
+                ModelState.AddModelError(
+                    "File",
+                    "Please select some files."
+                );
 
-                foreach (var entry in ModelState)
-                {
-                    if (string.IsNullOrEmpty(entry.Key) && entry.Value.Errors.Count > 0)
-                    {
-                        entry.Value.Errors.Clear();
-                        entry.Value.Errors.Add(
-                            new ModelError(
-                                $"An upload can contain at most {Math.Max(0, requestFormLimitsAttr.ValueCountLimit - 1)} files and be {LongFileSizeExtensions.AsFileSize((long)requestSizeLimitAttr.MaxRequestBodySize!)} total."
-                            )
-                        );
-                    }
-                }
+                return View(vm);
+            }
+
+            if (vm.Files.Count > MAX_FILES)
+            {
+                ModelState.AddModelError("", $"An upload can contain at most {MAX_FILES} files.");
                 return View(vm);
             }
 

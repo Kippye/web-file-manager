@@ -74,10 +74,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     // options.SlidingExpiration // Whether to extend the lifetime of valid cookies as they are used
 });
 
+builder.Services.AddScoped<UploadExceptionFilter>();
 builder.Services.AddScoped<LoggingAntiforgeryFilter>();
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.AddService<LoggingAntiforgeryFilter>();
+    options.Filters.AddService<LoggingAntiforgeryFilter>(order: int.MaxValue);
 });
 
 builder.Services.AddScoped<IAuthService, AuthService>();

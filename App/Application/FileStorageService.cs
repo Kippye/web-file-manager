@@ -155,7 +155,11 @@ public class FileStorageService(
                 f => f.Id.Equals(id)
             );
 
-            logger.LogError(ReadFileEvent, unfilteredFileMetadata is null ? EventOutcome.NotFound : EventOutcome.Denied, "File metadata not found for file with ID '{FileId}'", id);
+            logger.LogError(ReadFileEvent,
+                unfilteredFileMetadata is null ? EventOutcome.NotFound : EventOutcome.Denied,
+                unfilteredFileMetadata is null ? "Metadata not found for file ID '{FileId}'" : "Access to metadata of file with ID '{FileId}' not authorized",
+                id
+            );
             return GetGenericFailure(EApplicationErrorCode.ResourceNotFound);
         }
 

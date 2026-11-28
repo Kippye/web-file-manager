@@ -7,9 +7,9 @@ namespace WebApp.Controllers
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class ErrorController : Controller
     {
-        public ActionResult Index()
+        public ActionResult Index(ErrorViewModel? vm)
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            return View(vm ?? new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
 
         public ActionResult AntiforgeryError()
