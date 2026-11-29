@@ -78,7 +78,7 @@ builder.Services.AddScoped<UploadExceptionFilter>();
 builder.Services.AddScoped<LoggingAntiforgeryFilter>();
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.AddService<LoggingAntiforgeryFilter>(order: int.MaxValue);
+    options.Filters.AddService<LoggingAntiforgeryFilter>();
 });
 
 builder.Services.AddScoped<IAuthService, AuthService>();

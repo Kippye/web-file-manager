@@ -9,6 +9,11 @@ using WebApp.Models;
 namespace WebApp.Controllers
 {
     [Authorize]
+    // Highest - rejected by Kestrel; redirects to error page
+    [RequestSizeLimit(MAX_REQUEST_SIZE)]
+    // Medium  - during multipart parsing -> exception when exceeded; handled by UploadExceptionFilter
+    [RequestFormLimits(MultipartBodyLengthLimit = MAX_MULTIPART_SIZE)]
+    [ServiceFilter(typeof(UploadExceptionFilter))]
     public class FilesController(
         IUserResolverService userResolverService,
         IFileValidator fileValidator,
@@ -16,9 +21,8 @@ namespace WebApp.Controllers
         IFileStorageService fileStorageService
     ) : Controller
     {
-        const int MAX_FILES = 5;
-        const int MAX_REQUEST_SIZE = 200 * 1024 * 1024;
-        const int MAX_MULTIPART_SIZE = 100 * 1024 * 1024;
+        public const int MAX_REQUEST_SIZE = 200 * 1024 * 1024;
+        public const int MAX_MULTIPART_SIZE = 20 * 1024 * 1024;
 
         private async Task<Result<Guid>> ProcessUploadedFile(IFormFile file)
         {
@@ -94,26 +98,10 @@ namespace WebApp.Controllers
 
         // Upload file(s) via form
         [HttpPost]
-        // Highest - rejected by Kestrel; redirects to error page
-        [RequestSizeLimit(MAX_REQUEST_SIZE)]
-        // Medium  - during multipart parsing -> exception when exceeded; handled by UploadExceptionFilter
-        [RequestFormLimits(MultipartBodyLengthLimit = MAX_MULTIPART_SIZE)]
-        [ServiceFilter(typeof(UploadExceptionFilter))]
         public async Task<IActionResult> Upload(FileUploadViewModel vm)
         {
-            if (vm.Files.Count == 0)
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError(
-                    "File",
-                    "Please select some files."
-                );
-
-                return View(vm);
-            }
-
-            if (vm.Files.Count > MAX_FILES)
-            {
-                ModelState.AddModelError("", $"An upload can contain at most {MAX_FILES} files.");
                 return View(vm);
             }
 
